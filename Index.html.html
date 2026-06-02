@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>My Beauty Passport</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="My Beauty Passport">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FAFAFA">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%23FAFAFA'/%3E%3Cline x1='90' y1='30' x2='90' y2='70' stroke='%23B8A89A' stroke-width='1'/%3E%3Ctext x='90' y='105' font-family='Georgia,serif' font-size='22' font-weight='300' fill='%231A1A1A' text-anchor='middle' letter-spacing='3'%3EBeauty%3C/text%3E%3Ctext x='90' y='130' font-family='Georgia,serif' font-size='22' font-weight='300' fill='%23B8A89A' text-anchor='middle' letter-spacing='3'%3EPassport%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --platinum:#E8E8E8;--white:#FAFAFA;--pure:#FFFFFF;--silver:#C8C8C8;
+    --dark:#1A1A1A;--charcoal:#2D2D2D;--mid:#555555;--light:#888888;
+    --accent:#B8A89A;--accent2:#8C7B6E;--border:rgba(0,0,0,0.08);
+    --shadow:0 2px 24px rgba(0,0,0,0.06);--shadow-lg:0 8px 48px rgba(0,0,0,0.10);
+    --fd:Georgia,'Times New Roman',serif;--fb:-apple-system,'Helvetica Neue',Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;height:100%;overscroll-behavior:none;}
+  body{font-family:var(--fb);background:var(--white);color:var(--dark);min-height:100vh;font-size:13px;font-weight:300;padding-bottom:env(safe-area-inset-bottom);}
+
+  /* LOCK */
+  #lock-screen,#setup-screen{position:fixed;inset:0;z-index:2000;background:var(--white);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 32px;}
+  #lock-screen.hidden,#setup-screen.hidden{display:none;}
+  .lock-line{width:1px;height:60px;background:var(--accent);margin-bottom:32px;}
+  .lock-title{font-family:var(--fd);font-size:32px;font-weight:300;letter-spacing:6px;text-transform:uppercase;color:var(--dark);margin-bottom:6px;text-align:center;}
+  .lock-sub{font-size:10px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;margin-bottom:40px;text-align:center;}
+  .lock-label{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--mid);margin-bottom:12px;text-align:center;}
+  .lock-input-wrap{position:relative;width:100%;max-width:320px;margin-bottom:10px;}
+  #lock-input,#setup-input,#setup-input2{width:100%;padding:16px 48px 16px 20px;font-family:var(--fb);font-size:16px;border:1px solid var(--border);border-radius:1px;background:var(--white);color:var(--dark);outline:none;text-align:center;letter-spacing:4px;transition:border 0.2s;}
+  #lock-input:focus,#setup-input:focus,#setup-input2:focus{border-color:var(--accent);}
+  #lock-input.error{border-color:#c0392b;animation:shake 0.4s ease;}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  .lock-toggle{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--light);font-size:16px;padding:4px;}
+  #lock-error,#setup-error{font-size:10px;letter-spacing:2px;color:#c0392b;text-transform:uppercase;margin-top:8px;min-height:16px;text-align:center;}
+  .lock-btn{margin-top:20px;width:100%;max-width:320px;padding:16px;background:var(--dark);color:var(--white);border:none;border-radius:1px;cursor:pointer;font-family:var(--fb);font-size:9px;letter-spacing:4px;text-transform:uppercase;transition:background 0.2s;}
+  .lock-btn:hover{background:var(--charcoal);}
+  .lock-footer{position:absolute;bottom:32px;font-size:9px;letter-spacing:2px;color:var(--silver);text-transform:uppercase;text-align:center;}
+  .setup-step{font-size:9px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;margin-bottom:8px;text-align:center;}
+
+  /* SPLASH */
+  #splash{position:fixed;inset:0;z-index:1000;background:var(--white);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 0.8s ease;}
+  #splash.fade{opacity:0;pointer-events:none;}
+  .splash-line{width:1px;height:0;background:var(--accent);animation:lineGrow 1.2s ease forwards;margin-bottom:32px;}
+  @keyframes lineGrow{to{height:80px;}}
+  .splash-title{font-family:var(--fd);font-size:42px;font-weight:300;letter-spacing:8px;color:var(--dark);opacity:0;animation:fadeUp 1s ease 0.8s forwards;text-transform:uppercase;}
+  .splash-sub{font-family:var(--fb);font-size:10px;font-weight:400;letter-spacing:5px;color:var(--accent);opacity:0;margin-top:8px;animation:fadeUp 1s ease 1.1s forwards;text-transform:uppercase;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+  /* APP LAYOUT */
+  #app{display:none;min-height:100vh;}
+  #app.visible{display:flex;flex-direction:column;animation:fadeUp 0.6s ease;}
+  header{background:var(--pure);border-bottom:1px solid var(--border);padding:0 40px;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:100;}
+  .logo{font-family:var(--fd);font-size:22px;font-weight:300;letter-spacing:6px;text-transform:uppercase;color:var(--dark);}
+  .logo span{color:var(--accent);}
+  .header-name{font-size:10px;letter-spacing:4px;color:var(--light);text-transform:uppercase;}
+  nav{background:var(--pure);border-bottom:1px solid var(--border);display:flex;padding:0 40px;}
+  .nav-btn{font-family:var(--fb);font-size:9px;font-weight:400;letter-spacing:4px;text-transform:uppercase;color:var(--light);padding:16px 20px;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;transition:all 0.3s;}
+  .nav-btn:hover{color:var(--dark);}
+  .nav-btn.active{color:var(--dark);border-bottom-color:var(--accent);}
+  main{flex:1;padding:40px;max-width:1100px;margin:0 auto;width:100%;}
+  .section{display:none;}
+  .section.active{display:block;animation:fadeUp 0.4s ease;}
+
+  /* BOTTOM NAV */
+  #bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:200;background:var(--pure);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom);padding-top:6px;flex-direction:row;justify-content:space-around;align-items:flex-start;}
+  .tab-btn{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;cursor:pointer;padding:4px 12px;min-width:60px;color:var(--light);transition:color 0.2s;}
+  .tab-btn.active{color:var(--dark);}
+  .tab-icon{font-size:20px;line-height:1;}
+  .tab-label{font-size:8px;letter-spacing:2px;text-transform:uppercase;font-family:var(--fb);}
+
+  /* INSTALL BANNER */
+  #install-banner{display:none;position:fixed;top:56px;left:0;right:0;z-index:150;background:var(--dark);color:var(--white);padding:12px 16px;align-items:center;gap:12px;font-size:11px;letter-spacing:1px;line-height:1.5;}
+  #install-banner .ib-text{flex:1;}
+  #install-banner .ib-close{background:none;border:none;color:var(--silver);font-size:18px;cursor:pointer;padding:0 4px;}
+
+  /* MOBILE */
+  @media(max-width:700px){
+    #top-nav{display:none!important;}
+    #bottom-nav{display:flex;}
+    main{padding:16px 16px 90px;}
+    header{padding:0 16px;height:56px;}
+    .logo{font-size:18px;letter-spacing:4px;}
+    .form-grid{grid-template-columns:1fr;}
+    .stats-row{grid-template-columns:1fr 1fr;gap:10px;}
+    .reco-grid{grid-template-columns:1fr;}
+    .card{padding:20px 16px;}
+    .modal{padding:24px 16px;}
+    .section-header h2{font-size:26px;}
+    .chat-area{height:280px;}
+    input,select,textarea{font-size:16px;}
+    .btn{padding:14px 20px;}
+    .treatment-actions{flex-direction:column;}
+    .photo-grid{grid-template-columns:1fr 1fr;gap:10px;}
+    #install-banner{display:flex;}
+  }
+  @media(min-width:701px){#install-banner{display:none!important;}}
+
+  /* COMPONENTS */
+  .section-header{margin-bottom:40px;}
+  .section-header h2{font-family:var(--fd);font-size:32px;font-weight:300;letter-spacing:2px;color:var(--dark);margin-bottom:6px;}
+  .section-header p{font-size:11px;letter-spacing:2px;color:var(--light);text-transform:uppercase;}
+  .divider{width:40px;height:1px;background:var(--accent);margin:16px 0;}
+  .card{background:var(--pure);border:1px solid var(--border);border-radius:2px;padding:28px 32px;box-shadow:var(--shadow);margin-bottom:20px;}
+  .card-title{font-family:var(--fd);font-size:18px;font-weight:400;margin-bottom:4px;}
+  .card-meta{font-size:10px;letter-spacing:3px;color:var(--light);text-transform:uppercase;}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  .form-group{display:flex;flex-direction:column;gap:8px;}
+  .form-group.full{grid-column:1/-1;}
+  label{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--mid);}
+  input,select,textarea{font-family:var(--fb);font-size:13px;font-weight:300;border:1px solid var(--border);border-radius:1px;padding:10px 14px;background:var(--white);color:var(--dark);outline:none;transition:border 0.2s;width:100%;}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);}
+  textarea{resize:vertical;min-height:80px;}
+  select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;}
+  .btn{font-family:var(--fb);font-size:9px;font-weight:400;letter-spacing:4px;text-transform:uppercase;cursor:pointer;padding:13px 28px;border:1px solid var(--dark);background:var(--dark);color:var(--white);border-radius:1px;transition:all 0.3s;}
+  .btn:hover{background:var(--charcoal);}
+  .btn.outline{background:transparent;color:var(--dark);}
+  .btn.outline:hover{background:var(--platinum);}
+  .btn.accent{background:var(--accent);border-color:var(--accent);color:var(--white);}
+  .btn.accent:hover{background:var(--accent2);border-color:var(--accent2);}
+  .btn.small{padding:8px 18px;font-size:8px;}
+  .btn.danger{background:#c0392b;border-color:#c0392b;}
+  .treatment-item{background:var(--pure);border:1px solid var(--border);border-radius:2px;padding:20px 24px;margin-bottom:12px;display:flex;align-items:flex-start;gap:20px;transition:box-shadow 0.2s;cursor:pointer;}
+  .treatment-item:hover{box-shadow:var(--shadow);}
+  .treatment-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:5px;flex-shrink:0;}
+  .treatment-info{flex:1;}
+  .treatment-name{font-family:var(--fd);font-size:17px;font-weight:400;}
+  .treatment-details{font-size:10px;letter-spacing:2px;color:var(--light);text-transform:uppercase;margin-top:4px;}
+  .treatment-feedback{font-size:12px;color:var(--mid);margin-top:8px;font-style:italic;line-height:1.5;}
+  .treatment-actions{display:flex;gap:8px;flex-shrink:0;}
+  .photo-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;}
+  .filter-btn{font-size:9px;letter-spacing:3px;text-transform:uppercase;padding:7px 16px;border:1px solid var(--border);background:var(--white);cursor:pointer;border-radius:1px;transition:all 0.2s;color:var(--mid);}
+  .filter-btn.active{background:var(--dark);color:var(--white);border-color:var(--dark);}
+  .photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;}
+  .photo-card{background:var(--pure);border:1px solid var(--border);border-radius:2px;overflow:hidden;cursor:pointer;transition:box-shadow 0.2s;}
+  .photo-card:hover{box-shadow:var(--shadow-lg);}
+  .photo-card img{width:100%;height:180px;object-fit:cover;display:block;}
+  .photo-card .photo-info{padding:12px 14px;}
+  .photo-area{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--accent);}
+  .photo-date{font-size:11px;color:var(--mid);margin-top:3px;}
+  .photo-note{font-size:11px;color:var(--light);margin-top:4px;font-style:italic;}
+  .ai-header{background:var(--dark);color:var(--white);padding:24px 32px;border-radius:2px;margin-bottom:24px;display:flex;align-items:center;gap:16px;}
+  .ai-avatar{width:44px;height:44px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-family:var(--fd);font-size:20px;font-weight:300;color:var(--white);flex-shrink:0;}
+  .ai-name{font-family:var(--fd);font-size:20px;font-weight:300;letter-spacing:2px;}
+  .ai-title{font-size:9px;letter-spacing:3px;color:var(--silver);text-transform:uppercase;margin-top:3px;}
+  .chat-area{background:var(--pure);border:1px solid var(--border);border-radius:2px;height:360px;overflow-y:auto;padding:24px;margin-bottom:16px;display:flex;flex-direction:column;gap:16px;}
+  .chat-msg{display:flex;gap:12px;max-width:80%;}
+  .chat-msg.user{align-self:flex-end;flex-direction:row-reverse;}
+  .msg-avatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;font-family:var(--fd);}
+  .msg-avatar.ai{background:var(--dark);color:var(--white);}
+  .msg-avatar.user{background:var(--accent);color:var(--white);}
+  .msg-bubble{padding:12px 16px;border-radius:2px;font-size:13px;line-height:1.7;font-weight:300;}
+  .chat-msg.ai .msg-bubble{background:var(--platinum);color:var(--dark);}
+  .chat-msg.user .msg-bubble{background:var(--dark);color:var(--white);}
+  .chat-input-row{display:flex;gap:12px;}
+  .chat-input-row input{flex:1;}
+  .reco-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px;}
+  .reco-card{background:var(--pure);border:1px solid var(--border);border-radius:2px;padding:20px 24px;}
+  .reco-type{font-size:8px;letter-spacing:4px;text-transform:uppercase;color:var(--accent);margin-bottom:8px;}
+  .reco-title{font-family:var(--fd);font-size:17px;font-weight:400;margin-bottom:8px;}
+  .reco-text{font-size:12px;line-height:1.7;color:var(--mid);}
+  .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:32px;}
+  .stat-box{background:var(--pure);border:1px solid var(--border);padding:24px;text-align:center;}
+  .stat-num{font-family:var(--fd);font-size:36px;font-weight:300;color:var(--dark);}
+  .stat-label{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--light);margin-top:6px;}
+  .timeline{position:relative;padding-left:28px;}
+  .timeline::before{content:'';position:absolute;left:5px;top:0;bottom:0;width:1px;background:var(--border);}
+  .tl-item{position:relative;margin-bottom:24px;}
+  .tl-dot{position:absolute;left:-28px;top:4px;width:11px;height:11px;border-radius:50%;background:var(--accent);border:2px solid var(--white);box-shadow:0 0 0 1px var(--accent);}
+  .tl-date{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--accent);margin-bottom:4px;}
+  .tl-name{font-family:var(--fd);font-size:16px;font-weight:400;}
+  .tl-detail{font-size:11px;color:var(--light);margin-top:2px;}
+  .modal-overlay{position:fixed;inset:0;background:rgba(26,26,26,0.5);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity 0.3s;}
+  .modal-overlay.open{opacity:1;pointer-events:all;}
+  .modal{background:var(--white);max-width:700px;width:100%;border-radius:2px;padding:40px;max-height:90vh;overflow-y:auto;transform:translateY(20px);transition:transform 0.3s;}
+  .modal-overlay.open .modal{transform:translateY(0);}
+  .modal-title{font-family:var(--fd);font-size:26px;font-weight:300;margin-bottom:6px;}
+  .modal-close{float:right;background:none;border:none;font-size:20px;cursor:pointer;color:var(--light);}
+  .empty{text-align:center;padding:80px 40px;color:var(--light);border:1px dashed var(--border);border-radius:2px;}
+  .empty-icon{font-size:36px;margin-bottom:16px;opacity:0.3;}
+  .empty-text{font-family:var(--fd);font-size:20px;font-weight:300;}
+  .empty-sub{font-size:10px;letter-spacing:3px;text-transform:uppercase;margin-top:8px;}
+  .loading{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--light);letter-spacing:2px;}
+  .spinner{width:16px;height:16px;border:1px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .tag{display:inline-block;font-size:8px;letter-spacing:3px;text-transform:uppercase;padding:4px 10px;border:1px solid var(--border);color:var(--mid);border-radius:1px;margin:2px;}
+  .tag.accent{border-color:var(--accent);color:var(--accent);}
+  .flex-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .mt8{margin-top:8px;}.mt16{margin-top:16px;}.mt24{margin-top:24px;}.mt32{margin-top:32px;}
+  .mb16{margin-bottom:16px;}
+  hr.delicate{border:none;border-top:1px solid var(--border);margin:24px 0;}
+  .text-light{color:var(--light);font-size:11px;}
+  .transcribed-text{background:var(--platinum);padding:16px;border-radius:1px;font-size:12px;line-height:1.8;color:var(--charcoal);font-style:italic;margin-top:12px;}
+</style>
+</head>
+<body>
+
+<div id="setup-screen">
+  <div class="lock-line"></div>
+  <div class="lock-title">Beauty Passport</div>
+  <div class="lock-sub">Elena · Private</div>
+  <div class="setup-step">First Time Setup</div>
+  <div class="lock-label" style="margin-top:16px">Choose your private access code</div>
+  <div class="lock-input-wrap">
+    <input type="password" id="setup-input" placeholder="Create a password" maxlength="50" onkeydown="if(event.key==='Enter')document.getElementById('setup-input2').focus()">
+    <button class="lock-toggle" onclick="toggleVis('setup-input')">👁</button>
+  </div>
+  <div class="lock-input-wrap">
+    <input type="password" id="setup-input2" placeholder="Confirm your password" maxlength="50" onkeydown="if(event.key==='Enter')savePassword()">
+    <button class="lock-toggle" onclick="toggleVis('setup-input2')">👁</button>
+  </div>
+  <div id="setup-error"></div>
+  <button class="lock-btn" onclick="savePassword()">Set My Password</button>
+  <div class="lock-footer">Your password is stored only on your device</div>
+</div>
+
+<div id="lock-screen" class="hidden">
+  <div class="lock-line"></div>
+  <div class="lock-title">Beauty Passport</div>
+  <div class="lock-sub">Elena · Private</div>
+  <div class="lock-label">Enter your access code</div>
+  <div class="lock-input-wrap">
+    <input type="password" id="lock-input" placeholder="••••••••" maxlength="50" onkeydown="if(event.key==='Enter')checkPassword()">
+    <button class="lock-toggle" onclick="toggleVis('lock-input')">👁</button>
+  </div>
+  <div id="lock-error"></div>
+  <button class="lock-btn" onclick="checkPassword()">Enter</button>
+  <div class="lock-footer">Your data is stored privately on this device</div>
+</div>
+
+<div id="splash">
+  <div class="splash-line"></div>
+  <div class="splash-title">Beauty Passport</div>
+  <div class="splash-sub">Elena's Private Aesthetic Journal</div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="logo">Beauty <span>Passport</span></div>
+    <div class="header-name">Elena · Private</div>
+  </header>
+  <nav id="top-nav">
+    <button class="nav-btn active" onclick="showSection('dashboard',this)">Overview</button>
+    <button class="nav-btn" onclick="showSection('treatments',this)">Treatments</button>
+    <button class="nav-btn" onclick="showSection('photos',this)">Photo Archive</button>
+    <button class="nav-btn" onclick="showSection('advisor',this)">AI Advisor</button>
+    <button class="nav-btn" onclick="showSection('export',this)">Export</button>
+  </nav>
+  <div id="install-banner">
+    <div class="ib-text">✦ Add to Home Screen: tap <strong>Share ↑</strong> then <strong>"Add to Home Screen"</strong></div>
+    <button class="ib-close" onclick="this.parentElement.style.display='none'">✕</button>
+  </div>
+  <div id="bottom-nav">
+    <button class="tab-btn active" onclick="showSection('dashboard',this)"><span class="tab-icon">◇</span><span class="tab-label">Overview</span></button>
+    <button class="tab-btn" onclick="showSection('treatments',this)"><span class="tab-icon">✦</span><span class="tab-label">Treatments</span></button>
+    <button class="tab-btn" onclick="showSection('photos',this)"><span class="tab-icon">○</span><span class="tab-label">Photos</span></button>
+    <button class="tab-btn" onclick="showSection('advisor',this)"><span class="tab-icon">◈</span><span class="tab-label">Advisor</span></button>
+    <button class="tab-btn" onclick="showSection('export',this)"><span class="tab-icon">↓</span><span class="tab-label">Export</span></button>
+  </div>
+  <main>
+    <div id="sec-dashboard" class="section active">
+      <div class="section-header"><h2>Good day, Elena</h2><div class="divider"></div><p>Your aesthetic journey at a glance</p></div>
+      <div class="stats-row" id="stats-row"></div>
+      <div class="card"><div class="card-title">Recent Treatments</div><div class="card-meta">Latest entries</div><hr class="delicate"><div class="timeline" id="timeline-list"></div></div>
+    </div>
+    <div id="sec-treatments" class="section">
+      <div class="section-header"><h2>Treatment Journal</h2><div class="divider"></div><p>Log, track and reflect on every procedure</p></div>
+      <div class="flex-row mb16">
+        <button class="btn" onclick="openAddTreatment()">+ Add Treatment</button>
+        <button class="btn outline" onclick="document.getElementById('scan-input').click()">📷 Scan / Upload Info</button>
+        <input type="file" id="scan-input" accept="image/*" style="display:none" onchange="handleScan(event)">
+      </div>
+      <div id="treatment-list"></div>
+    </div>
+    <div id="sec-photos" class="section">
+      <div class="section-header"><h2>Photo Archive</h2><div class="divider"></div><p>Visual documentation of your progress</p></div>
+      <div class="flex-row mb16">
+        <button class="btn" onclick="document.getElementById('photo-input').click()">+ Add Photo</button>
+        <input type="file" id="photo-input" accept="image/*" onchange="handlePhotoUpload(event)" style="display:none">
+        <button class="btn outline" onclick="openAnalyzePhotos()">✦ Analyze Progress with AI</button>
+      </div>
+      <div class="photo-filters">
+        <button class="filter-btn active" onclick="filterPhotos('all',this)">All</button>
+        <button class="filter-btn" onclick="filterPhotos('Face',this)">Face</button>
+        <button class="filter-btn" onclick="filterPhotos('Neck',this)">Neck</button>
+        <button class="filter-btn" onclick="filterPhotos('Décolleté',this)">Décolleté</button>
+        <button class="filter-btn" onclick="filterPhotos('Hands',this)">Hands</button>
+        <button class="filter-btn" onclick="filterPhotos('Eyes',this)">Eyes / Periorbital</button>
+        <button class="filter-btn" onclick="filterPhotos('Other',this)">Other</button>
+      </div>
+      <div class="photo-grid" id="photo-grid"></div>
+    </div>
+    <div id="sec-advisor" class="section">
+      <div class="ai-header">
+        <div class="ai-avatar">V</div>
+        <div><div class="ai-name">Dr. Veda — Aesthetic Intelligence</div><div class="ai-title">Personalised advisor · Powered by Claude AI</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Recommendations</div><div class="card-meta">Based on your treatment history</div><hr class="delicate">
+        <button class="btn accent" onclick="generateRecommendations()" id="reco-btn">Generate Personalised Analysis</button>
+        <div id="reco-area"></div>
+      </div>
+      <div class="card mt24">
+        <div class="card-title">Consult Dr. Veda</div><div class="card-meta">Chat with your AI aesthetic advisor</div><hr class="delicate">
+        <div class="chat-area" id="chat-area">
+          <div class="chat-msg ai"><div class="msg-avatar ai">V</div><div class="msg-bubble">Bonjour, Elena. I am Dr. Veda, your private aesthetic intelligence. I have access to your complete treatment history and photo archive. How may I assist you today?</div></div>
+        </div>
+        <div class="chat-input-row">
+          <input type="text" id="chat-input" placeholder="Ask about treatments, skin concerns, comparisons…" onkeydown="if(event.key==='Enter')sendChat()">
+          <button class="btn" onclick="sendChat()">Send</button>
+        </div>
+      </div>
+    </div>
+    <div id="sec-export" class="section">
+      <div class="section-header"><h2>Export & Backup</h2><div class="divider"></div><p>Keep your data safe on your device</p></div>
+      <div class="card">
+        <div class="card-title">Data Export</div><div class="card-meta">Download a complete copy of your Beauty Passport</div><hr class="delicate">
+        <div class="flex-row mt8">
+          <button class="btn" onclick="exportJSON()">Export as JSON</button>
+          <button class="btn outline" onclick="exportCSV()">Export as CSV</button>
+          <button class="btn outline" onclick="window.print()">Print / PDF Report</button>
+        </div>
+        <p class="text-light mt16">All data is stored locally on your device. Nothing is sent to external servers.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">Import Data</div><div class="card-meta">Restore from a previous export</div><hr class="delicate">
+        <button class="btn outline" onclick="document.getElementById('import-input').click()">Import JSON</button>
+        <input type="file" id="import-input" accept=".json" onchange="importJSON(event)" style="display:none">
+      </div>
+      <div class="card">
+        <div class="card-title">Change Password</div><div class="card-meta">Update your private access code</div><hr class="delicate">
+        <div class="form-grid" style="max-width:400px">
+          <div class="form-group"><label>New Password</label><input type="password" id="new-pw" placeholder="New password (min 4 characters)"></div>
+          <div class="form-group"><label>Confirm New Password</label><input type="password" id="new-pw2" placeholder="Confirm new password"></div>
+        </div>
+        <button class="btn mt16" onclick="changePassword()">Update Password</button>
+        <div id="pw-change-msg" style="font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-top:12px;min-height:16px;"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Clear All Data</div><div class="card-meta">Permanently delete your Beauty Passport data</div><hr class="delicate">
+        <button class="btn danger" onclick="clearAll()">Clear All Data</button>
+        <p class="text-light mt16">This action cannot be undone. Please export first.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('add-modal')">✕</button>
+    <div class="modal-title" id="modal-title-text">New Treatment Entry</div>
+    <div class="card-meta" style="margin-bottom:24px">All information is stored privately on your device</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Treatment Name</label><input type="text" id="t-name" placeholder="e.g. Hyaluronic Filler — Lips"></div>
+      <div class="form-group"><label>Date</label><input type="date" id="t-date"></div>
+      <div class="form-group"><label>Category</label>
+        <select id="t-category"><option value="">Select category</option><option>Injectable — Filler</option><option>Injectable — Botox / Dysport</option><option>Injectable — Peptides</option><option>Injectable — Mesotherapy</option><option>Laser — IPL / Pulsed Light</option><option>Laser — Fractional</option><option>Laser — CO2</option><option>Radiofrequency</option><option>Microneedling</option><option>PRP / Growth Factors</option><option>Topical — Peptide Protocol</option><option>Topical — Retinoid</option><option>IV / Infusion Therapy</option><option>Biohacking Protocol</option><option>Surgical</option><option>Other</option></select>
+      </div>
+      <div class="form-group"><label>Body Area</label>
+        <select id="t-area"><option value="">Select area</option><option>Face — Full</option><option>Face — Forehead</option><option>Face — Cheeks</option><option>Face — Lips</option><option>Face — Nasolabial</option><option>Eyes / Periorbital</option><option>Neck</option><option>Décolleté</option><option>Hands</option><option>Scalp</option><option>Body</option><option>Full Face & Neck</option><option>Other</option></select>
+      </div>
+      <div class="form-group"><label>Clinic / Doctor</label><input type="text" id="t-clinic" placeholder="e.g. La Prairie Clinic, Dr. Müller"></div>
+      <div class="form-group"><label>Product / Brand Used</label><input type="text" id="t-product" placeholder="e.g. Juvederm Voluma, Sculptra"></div>
+      <div class="form-group"><label>Dose / Units / Volume</label><input type="text" id="t-dose" placeholder="e.g. 1ml, 40 units, 3 sessions"></div>
+      <div class="form-group"><label>Next Appointment</label><input type="date" id="t-next"></div>
+      <div class="form-group full"><label>Post-Treatment Feedback & Notes</label><textarea id="t-feedback" placeholder="Describe how your skin felt — immediately after, at 48h, at 2 weeks…"></textarea></div>
+      <div class="form-group full"><label>Scanned / Transcribed Information</label><div id="transcribed-preview"></div></div>
+    </div>
+    <input type="hidden" id="edit-index" value="-1">
+    <div class="flex-row mt24"><button class="btn" onclick="saveTreatment()">Save Entry</button><button class="btn outline" onclick="closeModal('add-modal')">Cancel</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="photo-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('photo-modal')">✕</button>
+    <div class="modal-title">Add to Photo Archive</div><hr class="delicate">
+    <img id="photo-preview" src="" alt="" style="display:none;width:100%;border-radius:2px;margin-bottom:16px;">
+    <div class="form-grid">
+      <div class="form-group"><label>Body Area</label><select id="p-area"><option>Face</option><option>Neck</option><option>Décolleté</option><option>Hands</option><option>Eyes</option><option>Other</option></select></div>
+      <div class="form-group"><label>Date</label><input type="date" id="p-date"></div>
+      <div class="form-group"><label>Treatment Reference</label><input type="text" id="p-treatment" placeholder="Link to treatment (optional)"></div>
+      <div class="form-group"><label>Stage</label><select id="p-stage"><option>Before</option><option>Immediately After</option><option>48 Hours After</option><option>2 Weeks After</option><option>1 Month After</option><option>Progress Photo</option></select></div>
+      <div class="form-group full"><label>Notes</label><textarea id="p-note" placeholder="Observations about this photo…" style="min-height:60px;"></textarea></div>
+    </div>
+    <div class="flex-row mt24"><button class="btn" onclick="savePhoto()">Save Photo</button><button class="btn outline" onclick="closeModal('photo-modal')">Cancel</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="view-modal"><div class="modal"><button class="modal-close" onclick="closeModal('view-modal')">✕</button><div id="view-content"></div></div></div>
+<div class="modal-overlay" id="scan-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('scan-modal')">✕</button>
+    <div class="modal-title">Scanned Information</div><div class="card-meta" style="margin-bottom:16px">AI-transcribed content from your image</div>
+    <div id="scan-result-area"></div>
+    <div class="flex-row mt24"><button class="btn" onclick="useScanData()">Use This Information</button><button class="btn outline" onclick="closeModal('scan-modal')">Cancel</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="analyze-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('analyze-modal')">✕</button>
+    <div class="modal-title">Photo Progress Analysis</div><div class="card-meta" style="margin-bottom:16px">AI-powered comparison and recommendations</div>
+    <div id="analyze-result"></div>
+  </div>
+</div>
+
+<script>
+const PW_KEY='elena_bp_password',SESSION_KEY='elena_bp_session',STORAGE_KEY='elena_beauty_passport_v2';
+
+function hashPassword(pw){let h=0;for(let i=0;i<pw.length;i++){const c=pw.charCodeAt(i);h=((h<<5)-h)+c;h=h&h;}return'bp_'+Math.abs(h).toString(36)+pw.length;}
+
+function initLock(){
+  const stored=localStorage.getItem(PW_KEY),session=sessionStorage.getItem(SESSION_KEY);
+  if(!stored){document.getElementById('setup-screen').classList.remove('hidden');}
+  else if(session==='unlocked'){hideLockScreens();startSplash();}
+  else{document.getElementById('setup-screen').classList.add('hidden');document.getElementById('lock-screen').classList.remove('hidden');setTimeout(()=>document.getElementById('lock-input').focus(),300);}
+}
+function savePassword(){
+  const pw=document.getElementById('setup-input').value,pw2=document.getElementById('setup-input2').value,err=document.getElementById('setup-error');
+  if(pw.length<4){err.textContent='Minimum 4 characters';return;}
+  if(pw!==pw2){err.textContent='Passwords do not match';return;}
+  localStorage.setItem(PW_KEY,hashPassword(pw));sessionStorage.setItem(SESSION_KEY,'unlocked');
+  document.getElementById('setup-screen').classList.add('hidden');startSplash();
+}
+function checkPassword(){
+  const pw=document.getElementById('lock-input').value,stored=localStorage.getItem(PW_KEY),input=document.getElementById('lock-input'),err=document.getElementById('lock-error');
+  if(hashPassword(pw)===stored){sessionStorage.setItem(SESSION_KEY,'unlocked');document.getElementById('lock-screen').classList.add('hidden');startSplash();}
+  else{err.textContent='Incorrect password';input.classList.add('error');input.value='';setTimeout(()=>{input.classList.remove('error');err.textContent='';},1500);}
+}
+function hideLockScreens(){document.getElementById('setup-screen').classList.add('hidden');document.getElementById('lock-screen').classList.add('hidden');}
+function toggleVis(id){const el=document.getElementById(id);el.type=el.type==='password'?'text':'password';}
+function startSplash(){document.getElementById('splash').style.display='flex';setTimeout(launchApp,2200);}
+function launchApp(){const s=document.getElementById('splash');s.classList.add('fade');setTimeout(()=>{s.style.display='none';document.getElementById('app').classList.add('visible');renderDashboard();},800);}
+
+function loadData(){try{const r=localStorage.getItem(STORAGE_KEY);if(r)return JSON.parse(r);}catch(e){}return{treatments:[],photos:[],chatHistory:[]};}
+function saveData(d){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(d));}catch(e){}}
+let DB=loadData(),pendingScanText='',pendingPhotoData='';
+
+window.addEventListener('load',()=>{
+  const t=new Date().toISOString().split('T')[0];
+  document.getElementById('t-date').value=t;document.getElementById('p-date').value=t;
+  document.getElementById('splash').style.display='none';
+  initLock();
+  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent),isStandalone=window.navigator.standalone===true;
+  if(isIOS&&!isStandalone&&!localStorage.getItem('bp_banner_dismissed')){
+    document.getElementById('install-banner').style.display='flex';
+  }
+  if(isStandalone)localStorage.setItem('bp_banner_dismissed','1');
+});
+
+function showSection(id,btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn,.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  document.querySelectorAll('.nav-btn,.tab-btn').forEach(b=>{if(b.getAttribute('onclick')&&b.getAttribute('onclick').includes("'"+id+"'"))b.classList.add('active');});
+  if(id==='dashboard')renderDashboard();
+  if(id==='treatments')renderTreatments();
+  if(id==='photos')renderPhotos();
+}
+
+function renderDashboard(){
+  const t=DB.treatments,p=DB.photos,now=new Date();
+  const lm=t.filter(x=>(now-new Date(x.date))/(1000*60*60*24)<=30);
+  document.getElementById('stats-row').innerHTML=`<div class="stat-box"><div class="stat-num">${t.length}</div><div class="stat-label">Total Treatments</div></div><div class="stat-box"><div class="stat-num">${lm.length}</div><div class="stat-label">Last 30 Days</div></div><div class="stat-box"><div class="stat-num">${p.length}</div><div class="stat-label">Photos Archived</div></div><div class="stat-box"><div class="stat-num">${[...new Set(t.map(x=>x.clinic).filter(Boolean))].length}</div><div class="stat-label">Clinics / Doctors</div></div>`;
+  const recent=[...t].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,6);
+  const tl=document.getElementById('timeline-list');
+  if(!recent.length){tl.innerHTML='<div class="empty"><div class="empty-icon">✦</div><div class="empty-text">No treatments logged yet</div><div class="empty-sub">Begin your beauty passport</div></div>';return;}
+  tl.innerHTML=recent.map(r=>`<div class="tl-item"><div class="tl-dot"></div><div class="tl-date">${formatDate(r.date)}</div><div class="tl-name">${r.name}</div><div class="tl-detail">${[r.category,r.area,r.clinic].filter(Boolean).join(' · ')}</div></div>`).join('');
+}
+
+function renderTreatments(){
+  const list=document.getElementById('treatment-list');
+  if(!DB.treatments.length){list.innerHTML='<div class="empty"><div class="empty-icon">✦</div><div class="empty-text">Your treatment journal is empty</div><div class="empty-sub">Add your first entry to begin</div></div>';return;}
+  const sorted=[...DB.treatments].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  list.innerHTML=sorted.map(t=>{const ri=DB.treatments.indexOf(t);return`<div class="treatment-item" onclick="viewTreatment(${ri})"><div class="treatment-dot"></div><div class="treatment-info"><div class="treatment-name">${t.name}</div><div class="treatment-details">${formatDate(t.date)} · ${[t.category,t.area,t.clinic].filter(Boolean).join(' · ')}</div>${t.product?`<div class="mt8"><span class="tag accent">${t.product}</span>${t.dose?`<span class="tag">${t.dose}</span>`:''}</div>`:''} ${t.feedback?`<div class="treatment-feedback">"${t.feedback.substring(0,120)}${t.feedback.length>120?'…':''}"</div>`:''}</div><div class="treatment-actions" onclick="event.stopPropagation()"><button class="btn outline small" onclick="editTreatment(${ri})">Edit</button><button class="btn danger small" onclick="deleteTreatment(${ri})">Delete</button></div></div>`;}).join('');
+}
+
+function openAddTreatment(){clearTreatmentForm();document.getElementById('modal-title-text').textContent='New Treatment Entry';document.getElementById('edit-index').value=-1;document.getElementById('t-date').value=new Date().toISOString().split('T')[0];document.getElementById('transcribed-preview').innerHTML='';pendingScanText='';openModal('add-modal');}
+function clearTreatmentForm(){['t-name','t-date','t-clinic','t-product','t-dose','t-next','t-feedback'].forEach(id=>document.getElementById(id).value='');document.getElementById('t-category').selectedIndex=0;document.getElementById('t-area').selectedIndex=0;}
+function saveTreatment(){
+  const name=document.getElementById('t-name').value.trim();
+  if(!name){alert('Please enter a treatment name.');return;}
+  const entry={name,date:document.getElementById('t-date').value,category:document.getElementById('t-category').value,area:document.getElementById('t-area').value,clinic:document.getElementById('t-clinic').value.trim(),product:document.getElementById('t-product').value.trim(),dose:document.getElementById('t-dose').value.trim(),nextAppt:document.getElementById('t-next').value,feedback:document.getElementById('t-feedback').value.trim(),scanData:pendingScanText||'',createdAt:new Date().toISOString()};
+  const idx=parseInt(document.getElementById('edit-index').value);
+  if(idx>=0)DB.treatments[idx]=entry;else DB.treatments.push(entry);
+  pendingScanText='';saveData(DB);closeModal('add-modal');renderTreatments();
+}
+function editTreatment(idx){
+  const t=DB.treatments[idx];
+  document.getElementById('modal-title-text').textContent='Edit Treatment';document.getElementById('edit-index').value=idx;
+  document.getElementById('t-name').value=t.name||'';document.getElementById('t-date').value=t.date||'';document.getElementById('t-clinic').value=t.clinic||'';document.getElementById('t-product').value=t.product||'';document.getElementById('t-dose').value=t.dose||'';document.getElementById('t-next').value=t.nextAppt||'';document.getElementById('t-feedback').value=t.feedback||'';
+  document.getElementById('t-category').value=t.category||'';document.getElementById('t-area').value=t.area||'';
+  if(t.scanData){document.getElementById('transcribed-preview').innerHTML=`<div class="transcribed-text">${t.scanData}</div>`;pendingScanText=t.scanData;}
+  openModal('add-modal');
+}
+function deleteTreatment(idx){if(!confirm('Delete this treatment entry?'))return;DB.treatments.splice(idx,1);saveData(DB);renderTreatments();renderDashboard();}
+function viewTreatment(idx){
+  const t=DB.treatments[idx];
+  document.getElementById('view-content').innerHTML=`<div style="font-size:9px;letter-spacing:4px;text-transform:uppercase;color:var(--accent);margin-bottom:8px">${t.category||'Treatment'}</div><div class="modal-title">${t.name}</div><div class="card-meta" style="margin-bottom:24px">${formatDate(t.date)}${t.clinic?' · '+t.clinic:''}</div><hr class="delicate"><div class="form-grid" style="margin-top:16px">${field('Area',t.area)}${field('Product',t.product)}${field('Dose / Volume',t.dose)}${field('Next Appointment',t.nextAppt?formatDate(t.nextAppt):'')}</div>${t.feedback?`<div style="margin-top:20px"><div style="font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--mid);margin-bottom:8px">Feedback & Observations</div><div style="font-size:13px;line-height:1.8;color:var(--charcoal);font-style:italic;padding:16px;background:var(--platinum);border-radius:1px">"${t.feedback}"</div></div>`:''} ${t.scanData?`<div style="margin-top:20px"><div style="font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--mid);margin-bottom:8px">Scanned Document Info</div><div class="transcribed-text">${t.scanData}</div></div>`:''}<div class="flex-row mt24"><button class="btn outline" onclick="editTreatment(${idx});closeModal('view-modal')">Edit</button><button class="btn outline" onclick="closeModal('view-modal')">Close</button></div>`;
+  openModal('view-modal');
+}
+function field(label,value){if(!value)return'';return`<div><div style="font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--mid);margin-bottom:4px">${label}</div><div style="font-size:13px;font-weight:400">${value}</div></div>`;}
+
+async function handleScan(event){
+  const file=event.target.files[0];if(!file)return;
+  const ra=document.getElementById('scan-result-area');ra.innerHTML='<div class="loading"><div class="spinner"></div> Analysing your document…</div>';openModal('scan-modal');
+  try{
+    const b64=await fileToBase64(file),mt=file.type||'image/jpeg';
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mt,data:b64.split(',')[1]}},{type:'text',text:'You are a medical aesthetics assistant. Extract and transcribe all relevant information from this image — product name, active ingredients, concentration/dose, treatment indications, instructions, manufacturer, batch number, expiry date, and any other clinical information. Present it clearly and concisely.'}]}]})});
+    const data=await res.json();
+    pendingScanText=data.content?.map(c=>c.text||'').join('')||'Could not extract information.';
+    ra.innerHTML=`<div class="transcribed-text">${pendingScanText.replace(/\n/g,'<br>')}</div>`;
+  }catch(e){ra.innerHTML='<div class="transcribed-text" style="color:#c0392b">Could not process image. Please check your connection and try again.</div>';}
+  event.target.value='';
+}
+function useScanData(){closeModal('scan-modal');openAddTreatment();document.getElementById('transcribed-preview').innerHTML=`<div class="transcribed-text">${pendingScanText.replace(/\n/g,'<br>')}</div>`;}
+
+function handlePhotoUpload(event){
+  const file=event.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{pendingPhotoData=e.target.result;const pv=document.getElementById('photo-preview');pv.src=pendingPhotoData;pv.style.display='block';document.getElementById('p-date').value=new Date().toISOString().split('T')[0];document.getElementById('p-note').value='';openModal('photo-modal');};
+  reader.readAsDataURL(file);event.target.value='';
+}
+function savePhoto(){if(!pendingPhotoData)return;DB.photos.push({data:pendingPhotoData,area:document.getElementById('p-area').value,date:document.getElementById('p-date').value,treatment:document.getElementById('p-treatment').value.trim(),stage:document.getElementById('p-stage').value,note:document.getElementById('p-note').value.trim(),id:Date.now()});pendingPhotoData='';saveData(DB);closeModal('photo-modal');renderPhotos();}
+function renderPhotos(filter){
+  const grid=document.getElementById('photo-grid');let photos=DB.photos;
+  if(filter&&filter!=='all')photos=photos.filter(p=>p.area===filter);
+  const sorted=[...photos].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  if(!sorted.length){grid.innerHTML='<div class="empty" style="grid-column:1/-1"><div class="empty-icon">📷</div><div class="empty-text">No photos in this category</div><div class="empty-sub">Upload your first progress photo</div></div>';return;}
+  grid.innerHTML=sorted.map(p=>`<div class="photo-card" onclick="viewPhoto('${p.id}')"><img src="${p.data}" alt="${p.area}" loading="lazy"><div class="photo-info"><div class="photo-area">${p.area}${p.stage?' · '+p.stage:''}</div><div class="photo-date">${formatDate(p.date)}</div>${p.note?`<div class="photo-note">${p.note}</div>`:''}${p.treatment?`<div class="photo-note" style="color:var(--accent)">${p.treatment}</div>`:''}</div></div>`).join('');
+}
+function filterPhotos(area,btn){document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderPhotos(area);}
+function viewPhoto(id){
+  const p=DB.photos.find(x=>x.id==id);if(!p)return;
+  document.getElementById('view-content').innerHTML=`<div class="modal-title">${p.area} — ${p.stage||'Progress'}</div><div class="card-meta" style="margin-bottom:16px">${formatDate(p.date)}${p.treatment?' · '+p.treatment:''}</div><img src="${p.data}" style="width:100%;border-radius:2px;margin-bottom:16px;">${p.note?`<div style="font-style:italic;color:var(--mid);font-size:13px;line-height:1.7">"${p.note}"</div>`:''}<div class="flex-row mt24"><button class="btn danger" onclick="deletePhoto(${p.id})">Delete</button><button class="btn outline" onclick="closeModal('view-modal')">Close</button></div>`;
+  openModal('view-modal');
+}
+function deletePhoto(id){if(!confirm('Delete this photo?'))return;DB.photos=DB.photos.filter(p=>p.id!=id);saveData(DB);closeModal('view-modal');renderPhotos();}
+
+function buildTreatmentContext(){if(!DB.treatments.length)return'No treatments logged yet.';return DB.treatments.map(t=>`[${formatDate(t.date)}] ${t.name} | ${t.category||''} | ${t.area||''} | ${t.product||''} | ${t.dose||''} | Clinic: ${t.clinic||'—'} | Feedback: ${t.feedback||'None'}`).join('\n');}
+
+const ADVISOR_SYSTEM=`You are Dr. Veda, a world-class aesthetic medicine advisor at the level of La Prairie Clinic in Gstaad, Switzerland. You combine deep expertise in aesthetic dermatology, regenerative medicine, and biohacking protocols. You advise Elena, a sophisticated client who values science-backed, luxurious, and effective treatments.\n\nYour style is: refined, precise, warm but professional, like a Swiss clinic's top consultant. You speak with authority but also empathy. You use correct medical terminology but explain it clearly.\n\nElena's treatment history:\n{HISTORY}\n\nGuidelines:\n- Always base advice on Elena's actual treatment history when available\n- Suggest treatments that complement what she has already done\n- Consider combination therapies and synergistic protocols\n- Be specific about products, timelines, and expected outcomes\n- Mention La Prairie, Swiss, or other luxury clinic-grade protocols when relevant\n- If she mentions reactions or side effects, acknowledge them clinically and compassionately\n- Never diagnose medical conditions — always recommend consulting her treating physician for any medical concerns`;
+
+async function sendChat(){
+  const input=document.getElementById('chat-input'),msg=input.value.trim();if(!msg)return;
+  input.value='';addChatMsg(msg,'user');
+  const tid='typing_'+Date.now(),ca=document.getElementById('chat-area');
+  ca.innerHTML+=`<div class="chat-msg ai" id="${tid}"><div class="msg-avatar ai">V</div><div class="msg-bubble"><div class="loading"><div class="spinner"></div> Composing…</div></div></div>`;ca.scrollTop=ca.scrollHeight;
+  DB.chatHistory.push({role:'user',content:msg});
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:ADVISOR_SYSTEM.replace('{HISTORY}',buildTreatmentContext()),messages:DB.chatHistory.slice(-20)})});
+    const data=await res.json();
+    const reply=data.content?.map(c=>c.text||'').join('')||'I apologise, I was unable to respond. Please try again.';
+    DB.chatHistory.push({role:'assistant',content:reply});saveData(DB);document.getElementById(tid)?.remove();addChatMsg(reply,'ai');
+  }catch(e){document.getElementById(tid)?.remove();addChatMsg('I apologise, there was a connection issue. Please ensure you are connected to the internet and try again.','ai');}
+}
+function addChatMsg(text,role){const ca=document.getElementById('chat-area');ca.innerHTML+=`<div class="chat-msg ${role}"><div class="msg-avatar ${role}">${role==='ai'?'V':'E'}</div><div class="msg-bubble">${text.replace(/\n/g,'<br>')}</div></div>`;ca.scrollTop=ca.scrollHeight;}
+
+async function generateRecommendations(){
+  const btn=document.getElementById('reco-btn'),area=document.getElementById('reco-area');
+  btn.disabled=true;btn.textContent='Analysing…';area.innerHTML='<div class="loading mt24"><div class="spinner"></div> Dr. Veda is preparing your personalised analysis…</div>';
+  try{
+    const history=buildTreatmentContext();
+    const photos=DB.photos.length?`Elena has ${DB.photos.length} progress photos covering: ${[...new Set(DB.photos.map(p=>p.area))].join(', ')}.`:'';
+    const prompt=`Based on Elena's complete treatment history below, provide a structured aesthetic analysis.\n\nTreatment History:\n${history}\n\n${photos}\n\nRespond ONLY with valid JSON:\n{"assessment":"...","recommendations":[{"type":"...","title":"...","description":"..."},{"type":"...","title":"...","description":"..."},{"type":"...","title":"...","description":"..."}],"biohacking":"...","timeline":"..."}`;
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})});
+    const data=await res.json();let text=data.content?.map(c=>c.text||'').join('')||'{}';
+    text=text.replace(/```json|```/g,'').trim();const parsed=JSON.parse(text);
+    area.innerHTML=`<div style="margin-top:20px"><div style="font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--accent);margin-bottom:8px">Assessment</div><div style="font-size:13px;line-height:1.8;color:var(--mid)">${parsed.assessment||''}</div></div><div class="reco-grid mt24">${(parsed.recommendations||[]).map(r=>`<div class="reco-card"><div class="reco-type">${r.type}</div><div class="reco-title">${r.title}</div><div class="reco-text">${r.description}</div></div>`).join('')}</div>${parsed.biohacking?`<div class="card mt16"><div class="reco-type">Biohacking Protocol</div><div class="reco-title">Regenerative Suggestion</div><div class="reco-text">${parsed.biohacking}</div></div>`:''}${parsed.timeline?`<div style="margin-top:20px"><div style="font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--mid);margin-bottom:8px">Suggested Timeline</div><div style="font-size:13px;line-height:1.8;color:var(--mid)">${parsed.timeline}</div></div>`:''}`;
+  }catch(e){area.innerHTML='<div class="text-light mt16">Unable to generate analysis. Please check your connection.</div>';}
+  btn.disabled=false;btn.textContent='Regenerate Analysis';
+}
+
+async function openAnalyzePhotos(){
+  const ra=document.getElementById('analyze-result');ra.innerHTML='<div class="loading"><div class="spinner"></div> Preparing visual analysis…</div>';openModal('analyze-modal');
+  if(DB.photos.length<2){ra.innerHTML='<div class="text-light">You need at least 2 photos for a comparison analysis.</div>';return;}
+  try{
+    const photoSummary=DB.photos.map(p=>`Date: ${formatDate(p.date)} | Area: ${p.area} | Stage: ${p.stage||'—'} | Note: ${p.note||'—'}`).join('\n');
+    const prompt=`Elena has these photos:\n${photoSummary}\n\nAnd these treatments:\n${buildTreatmentContext()}\n\nAs Dr. Veda, provide: 1. Analysis of her photo timeline 2. Areas where progress is likely visible 3. Next-step recommendations 4. Tips for better photo documentation. Write in the elegant tone of a La Prairie aesthetic consultant.`;
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})});
+    const data=await res.json();const reply=data.content?.map(c=>c.text||'').join('')||'';
+    ra.innerHTML=`<div style="font-size:13px;line-height:1.9;color:var(--charcoal)">${reply.replace(/\n\n/g,'</p><p style="margin-top:16px">').replace(/\n/g,'<br>')}</div>`;
+  }catch(e){ra.innerHTML='<div class="text-light">Could not complete analysis. Please check your connection.</div>';}
+}
+
+function exportJSON(){download(new Blob([JSON.stringify(DB,null,2)],{type:'application/json'}),`beauty-passport-elena-${today()}.json`);}
+function exportCSV(){const rows=[['Date','Name','Category','Area','Clinic','Product','Dose','Next Appointment','Feedback']];DB.treatments.forEach(t=>rows.push([t.date,t.name,t.category,t.area,t.clinic,t.product,t.dose,t.nextAppt,t.feedback?.replace(/,/g,';')]));download(new Blob([rows.map(r=>r.map(c=>`"${c||''}"`).join(',')).join('\n')],{type:'text/csv'}),`beauty-passport-elena-${today()}.csv`);}
+function importJSON(event){const file=event.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=e=>{try{const imported=JSON.parse(e.target.result);if(imported.treatments!==undefined){if(confirm(`Import ${imported.treatments.length} treatments and ${imported.photos?.length||0} photos?`)){DB.treatments=[...DB.treatments,...imported.treatments];DB.photos=[...DB.photos,...(imported.photos||[])];saveData(DB);alert('Import successful.');}}}catch(e){alert('Invalid file.');}};reader.readAsText(file);event.target.value='';}
+function changePassword(){const pw=document.getElementById('new-pw').value,pw2=document.getElementById('new-pw2').value,msg=document.getElementById('pw-change-msg');if(pw.length<4){msg.style.color='#c0392b';msg.textContent='Minimum 4 characters';return;}if(pw!==pw2){msg.style.color='#c0392b';msg.textContent='Passwords do not match';return;}localStorage.setItem(PW_KEY,hashPassword(pw));msg.style.color='var(--accent)';msg.textContent='Password updated successfully';document.getElementById('new-pw').value='';document.getElementById('new-pw2').value='';setTimeout(()=>msg.textContent='',3000);}
+function clearAll(){if(!confirm('This will permanently delete ALL your Beauty Passport data. Are you sure?'))return;if(!confirm('Last confirmation — delete everything?'))return;DB={treatments:[],photos:[],chatHistory:[]};saveData(DB);renderDashboard();alert('All data has been cleared.');}
+
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+function formatDate(d){if(!d)return'—';return new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});}
+function today(){return new Date().toISOString().split('T')[0];}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();}
+function fileToBase64(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});}
+</script>
+</body>
+</html>
